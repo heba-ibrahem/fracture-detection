@@ -1,0 +1,7 @@
+Flask==3.1.1
+ultralytics==8.4.96
+opencv-python
+numpy
+Pillow
+torch
+torchvision

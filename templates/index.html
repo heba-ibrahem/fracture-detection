@@ -1,0 +1,500 @@
+{% extends "base.html" %}
+
+{% block title %}AI Fracture Detection{% endblock %}
+
+{% block content %}
+
+<!-- ================================ -->
+<!-- Hero / Overview                  -->
+<!-- ================================ -->
+
+<section id="overview" class="hero-section">
+<div class="container">
+<div class="row align-items-center gy-5">
+
+    <div class="col-lg-7">
+
+        <span class="eyebrow-pill">
+            <i class="bi bi-cpu"></i>YOLO11 &middot; Real-time Detection
+        </span>
+
+        <h1 class="hero-title">
+            🦴 AI-Based Orthopedic<br>
+            <span class="accent">Fracture Detection</span>
+        </h1>
+
+        <p class="hero-lede">
+            This system automatically detects orthopedic fractures from X-ray images
+            using a YOLO11 deep learning model. The project demonstrates a complete
+            AI pipeline — from dataset preparation and model training to real-time
+            fracture detection using a Flask web application.
+        </p>
+
+        <div class="d-flex gap-3 flex-wrap">
+            <a href="#upload" class="btn btn-primary-brand btn-lg">
+                <i class="bi bi-search me-2"></i>Analyze X-Ray
+            </a>
+            <a href="#dataset" class="btn btn-ghost-brand btn-lg">
+                Learn More
+            </a>
+        </div>
+
+    </div>
+
+    <div class="col-lg-5 text-center">
+        <div class="hero-visual-wrap">
+            <div class="hero-ring hero-ring-1"></div>
+            <div class="hero-ring hero-ring-2"></div>
+            <img src="{{ url_for('static', filename='images/hero.png') }}"
+                 class="img-fluid hero-img" alt="Orthopedic X-ray illustration">
+        </div>
+    </div>
+
+</div>
+</div>
+</section>
+
+<!-- ================================ -->
+<!-- Quick-Stats Strip                -->
+<!-- ================================ -->
+
+<section class="container quick-stats-section">
+<div class="row g-4">
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="bi bi-images"></i></div>
+            <div class="stat-value">{{ model.images }}</div>
+            <div class="stat-label">Total Images</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="bi bi-cpu"></i></div>
+            <div class="stat-value">{{ model.model }}</div>
+            <div class="stat-label">YOLO Model</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-icon"><i class="bi bi-arrow-repeat"></i></div>
+            <div class="stat-value">{{ model.epochs }}</div>
+            <div class="stat-label">Epochs</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-accent">
+            <div class="stat-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <div class="stat-value">{{ model.map50 }}%</div>
+            <div class="stat-label">mAP50</div>
+        </div>
+    </div>
+
+</div>
+</section>
+
+<!-- ================================ -->
+<!-- Project Overview                 -->
+<!-- ================================ -->
+
+<section class="container section-gap">
+<div class="content-panel">
+
+    <div class="panel-header-accent">
+        <i class="bi bi-clipboard2-pulse-fill"></i>
+        <h3 class="mb-0">Project Overview</h3>
+    </div>
+
+    <div class="panel-body-pad">
+        <p class="mb-0">
+            Artificial Intelligence has become an important tool in medical imaging
+            by assisting radiologists in detecting fractures quickly and consistently.
+            This project uses the YOLO11 object detection algorithm to automatically
+            identify fracture locations in orthopedic X-ray images. The system predicts
+            fracture locations, draws bounding boxes, and reports confidence scores to
+            assist clinicians in their diagnostic workflow.
+        </p>
+    </div>
+
+</div>
+</section>
+
+<!-- ================================ -->
+<!-- Dataset Summary                  -->
+<!-- ================================ -->
+
+<section id="dataset" class="container section-gap">
+
+    <span class="eyebrow-pill">
+        <i class="bi bi-database"></i>Data
+    </span>
+    <h2 class="section-heading">Dataset Summary</h2>
+
+    <div class="content-panel mb-4">
+    <div class="table-responsive">
+    <table class="table data-table mb-0">
+        <tbody>
+            <tr>
+                <th><i class="bi bi-collection me-2 text-primary-brand"></i>Total Images</th>
+                <td>{{ model.images }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-pencil-square me-2 text-primary-brand"></i>Training</th>
+                <td>{{ model.train }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-check2-all me-2 text-primary-brand"></i>Validation</th>
+                <td>{{ model.valid }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-shield-check me-2 text-primary-brand"></i>Testing</th>
+                <td>{{ model.test }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-tags me-2 text-primary-brand"></i>Classes</th>
+                <td>{{ model.classes }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-vector-pen me-2 text-primary-brand"></i>Annotation</th>
+                <td>{{ model.annotation }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-aspect-ratio me-2 text-primary-brand"></i>Resolution</th>
+                <td>{{ model.resolution }}</td>
+            </tr>
+        </tbody>
+    </table>
+    </div>
+    </div>
+
+
+
+</section>
+
+<!-- ================================ -->
+<!-- Training                         -->
+<!-- ================================ -->
+
+<section id="training" class="container section-gap">
+
+    <span class="eyebrow-pill">
+        <i class="bi bi-gear-wide-connected"></i>Training
+    </span>
+    <h2 class="section-heading">Training Configuration</h2>
+
+    <div class="content-panel mb-4">
+    <div class="table-responsive">
+    <table class="table data-table mb-0">
+        <tbody>
+            <tr>
+                <th><i class="bi bi-cpu me-2 text-primary-brand"></i>Model</th>
+                <td>{{ model.model }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-arrow-repeat me-2 text-primary-brand"></i>Epochs</th>
+                <td>{{ model.epochs }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-stack me-2 text-primary-brand"></i>Batch Size</th>
+                <td>{{ model.batch_size }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-aspect-ratio me-2 text-primary-brand"></i>Image Size</th>
+                <td>{{ model.imgsz }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-sliders me-2 text-primary-brand"></i>Optimizer</th>
+                <td>{{ model.optimizer }}</td>
+            </tr>
+            <tr>
+                <th><i class="bi bi-lightning-charge me-2 text-primary-brand"></i>GPU</th>
+                <td>{{ model.gpu }}</td>
+            </tr>
+        </tbody>
+    </table>
+    </div>
+    </div>
+
+    <div class="content-panel">
+        <div class="panel-header-label">
+            <i class="bi bi-graph-up"></i>Training Results
+        </div>
+        <div class="p-3">
+            <img src="{{ url_for('static', filename='training/results.png') }}"
+                 class="img-fluid rounded-3" alt="Training loss and metric curves">
+        </div>
+    </div>
+
+</section>
+
+<!-- ================================ -->
+<!-- Performance Metrics              -->
+<!-- ================================ -->
+
+<section id="metrics" class="container section-gap">
+
+    <span class="eyebrow-pill">
+        <i class="bi bi-speedometer2"></i>Performance
+    </span>
+    <h2 class="section-heading">Evaluation Metrics</h2>
+
+    <div class="row g-4">
+
+        <div class="col-6 col-lg-3">
+        <div class="metric-card">
+            <div class="metric-icon"><i class="bi bi-bullseye"></i></div>
+            <h2 class="metric-value">{{model.precision }}%</h2>
+            <p class="metric-label">Precision</p>
+            <div class="metric-bar-wrap">
+                <div class="metric-bar" style="--target: {{model.precision }}%;"></div>
+            </div>
+        </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+        <div class="metric-card">
+            <div class="metric-icon"><i class="bi bi-funnel"></i></div>
+            <h2 class="metric-value">{{model.recall }}%</h2>
+            <p class="metric-label">Recall</p>
+            <div class="metric-bar-wrap">
+                <div class="metric-bar" style="--target: {{model.recall }}%;"></div>
+            </div>
+        </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+        <div class="metric-card metric-card-highlight">
+            <div class="metric-icon"><i class="bi bi-graph-up-arrow"></i></div>
+            <h2 class="metric-value">{{model.map50 }}%</h2>
+            <p class="metric-label">mAP50</p>
+            <div class="metric-bar-wrap">
+                <div class="metric-bar metric-bar-accent" style="--target: {{model.map50 }}%;"></div>
+            </div>
+        </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+        <div class="metric-card metric-card-highlight">
+            <div class="metric-icon"><i class="bi bi-graph-up"></i></div>
+            <h2 class="metric-value">{{model.map5095 }}%</h2>
+            <p class="metric-label">mAP50-95</p>
+            <div class="metric-bar-wrap">
+                <div class="metric-bar metric-bar-accent" style="--target: {{model.map5095 }}%;"></div>
+            </div>
+        </div>
+        </div>
+
+    </div>
+
+</section>
+
+<!-- ================================ -->
+<!-- Training Gallery                 -->
+<!-- ================================ -->
+
+<section id="gallery" class="container section-gap">
+
+    <span class="eyebrow-pill">
+        <i class="bi bi-images"></i>Gallery
+    </span>
+    <h2 class="section-heading">Training Gallery</h2>
+
+    <div class="row g-4">
+    {% for img in training_images %}
+    <div class="col-lg-4 col-md-6">
+        <div class="gallery-card">
+            <img src="{{ url_for('static', filename='training/' + img) }}" alt="{{ img }}">
+            <div class="gallery-caption">
+                <i class="bi bi-file-image me-1"></i>{{ img }}
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    </div>
+
+</section>
+
+<!-- ================================ -->
+<!-- Upload / Detection               -->
+<!-- ================================ -->
+
+<section id="upload" class="container section-gap mb-5">
+
+    <span class="eyebrow-pill">
+        <i class="bi bi-magic"></i>Detection
+    </span>
+    <h2 class="section-heading">Analyze a New X-ray</h2>
+
+    <div class="upload-card">
+
+        <div id="alert-region"></div>
+
+        <form action="{{ url_for('predict') }}"
+              method="POST"
+              enctype="multipart/form-data"
+              id="uploadForm">
+
+            <label class="dropzone d-block" id="dropzone" for="image-input">
+
+                <input class="visually-hidden"
+                       type="file"
+                       id="image-input"
+                       name="image"
+                       accept=".jpg,.jpeg,.png"
+                       required>
+
+                <!-- Empty state -->
+                <div id="dz-empty">
+                    <div class="dz-icon"><i class="bi bi-cloud-arrow-up"></i></div>
+                    <p class="dz-title">Drag &amp; drop your X-ray here</p>
+                    <p class="dz-hint">or click to browse your files</p>
+                    <div class="format-badges">
+                        <span class="format-badge">JPG</span>
+                        <span class="format-badge">JPEG</span>
+                        <span class="format-badge">PNG</span>
+                        <span class="format-badge">Max 10 MB</span>
+                    </div>
+                </div>
+
+                <!-- Preview state -->
+                <div id="dz-preview" class="dz-preview-wrap">
+                    <img id="preview-img" src="" alt="X-ray preview" class="preview-img">
+                    <p id="preview-name" class="dz-preview-name mb-0"></p>
+                    <p id="preview-size" class="dz-preview-size"></p>
+                </div>
+
+            </label>
+
+            <div class="d-grid gap-2 mt-4">
+                <button class="btn btn-primary-brand btn-lg" type="submit" id="submit-btn">
+                    <i class="bi bi-search me-2"></i>Analyze Image
+                </button>
+                <button class="btn btn-ghost-brand" type="button" id="clear-btn" style="display:none;">
+                    <i class="bi bi-arrow-counterclockwise me-2"></i>Choose another image
+                </button>
+            </div>
+
+        </form>
+
+        <div class="trust-strip">
+            <span><i class="bi bi-shield-check"></i>Secure upload</span>
+            <span><i class="bi bi-lightning-charge"></i>Fast inference</span>
+            <span><i class="bi bi-bounding-box-circles"></i>Localized results</span>
+        </div>
+
+    </div>
+
+    <div class="disclaimer-bar">
+        <i class="bi bi-info-circle-fill flex-shrink-0"></i>
+        <span>This system is intended for educational purposes only and should not replace professional medical diagnosis.</span>
+    </div>
+
+</section>
+
+{% endblock %}
+
+{% block js %}
+<script>
+(function () {
+  "use strict";
+
+  const ALLOWED = ["jpg","jpeg","png"];
+  const MAX_BYTES = 10 * 1024 * 1024;
+
+  const dropzone   = document.getElementById("dropzone");
+  const fileInput  = document.getElementById("image-input");
+  const dzEmpty    = document.getElementById("dz-empty");
+  const dzPreview  = document.getElementById("dz-preview");
+  const previewImg = document.getElementById("preview-img");
+  const prevName   = document.getElementById("preview-name");
+  const prevSize   = document.getElementById("preview-size");
+  const clearBtn   = document.getElementById("clear-btn");
+  const submitBtn  = document.getElementById("submit-btn");
+  const form       = document.getElementById("uploadForm");
+  const alertRgn   = document.getElementById("alert-region");
+  const loading    = document.getElementById("loading");
+
+  function humanSize(b) {
+    if (b < 1024) return b + " B";
+    if (b < 1048576) return (b/1024).toFixed(1) + " KB";
+    return (b/1048576).toFixed(1) + " MB";
+  }
+
+  function showAlert(msg) {
+    alertRgn.innerHTML =
+      '<div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2" role="alert">' +
+      '<i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i><div>' + msg + '</div>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>';
+  }
+
+  function showPreview(file) {
+    const ext = file.name.split(".").pop().toLowerCase();
+    if (!ALLOWED.includes(ext)) { showAlert("Unsupported format. Please upload JPG, JPEG, or PNG."); return; }
+    if (file.size > MAX_BYTES)  { showAlert("File too large (" + humanSize(file.size) + "). Max 10 MB."); return; }
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      previewImg.src  = e.target.result;
+      prevName.textContent = file.name;
+      prevSize.textContent = humanSize(file.size);
+      dzEmpty.style.display   = "none";
+      dzPreview.style.display = "block";
+      dropzone.classList.add("has-file");
+      clearBtn.style.display  = "block";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function reset() {
+    fileInput.value = "";
+    dzEmpty.style.display   = "block";
+    dzPreview.style.display = "none";
+    dropzone.classList.remove("has-file", "dragging");
+    clearBtn.style.display  = "none";
+    alertRgn.innerHTML = "";
+  }
+
+  // Trigger file browser when clicking the empty state area
+  dropzone.addEventListener("click", () => {
+    if (!dropzone.classList.contains("has-file")) fileInput.click();
+  });
+  fileInput.addEventListener("change", () => { if (fileInput.files[0]) showPreview(fileInput.files[0]); });
+  clearBtn.addEventListener("click", e => { e.preventDefault(); reset(); });
+
+  // Drag & drop
+  ["dragenter","dragover"].forEach(ev =>
+    dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.add("dragging"); }));
+  ["dragleave","drop"].forEach(ev =>
+    dropzone.addEventListener(ev, e => { e.preventDefault(); dropzone.classList.remove("dragging"); }));
+  dropzone.addEventListener("drop", e => {
+    const f = e.dataTransfer.files[0];
+    if (f) { fileInput.files = e.dataTransfer.files; showPreview(f); }
+  });
+
+  // Submit → show loading screen
+  form.addEventListener("submit", e => {
+    if (!fileInput.files[0]) { e.preventDefault(); showAlert("Please select an X-ray image first."); return; }
+    submitBtn.disabled = true;
+    loading.classList.remove("d-none");
+  });
+
+  // Animate metric bars on scroll into view
+  const bars = document.querySelectorAll(".metric-bar");
+  if (bars.length && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.width = entry.target.style.getPropertyValue("--target");
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.3 });
+    bars.forEach(b => io.observe(b));
+  }
+
+})();
+</script>
+{% endblock %}

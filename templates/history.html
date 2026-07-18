@@ -1,0 +1,733 @@
+{% extends "base.html" %}
+
+{% block title %}Detection History — AI Fracture Detection{% endblock %}
+
+{% block content %}
+
+<div class="container history-container">
+
+<!-- ======================================== -->
+<!-- Page Header                              -->
+<!-- ======================================== -->
+
+<div class="history-header">
+    <div class="row align-items-center gy-3">
+
+        <div class="col-md-8">
+            <span class="eyebrow-pill">
+                <i class="bi bi-clock-history"></i>Session Records
+            </span>
+            <h1 class="history-title mb-1">Detection History</h1>
+            <p class="history-sub mb-0">
+                {% if history %}
+                    {{ history | length }} scan{{ 's' if history | length != 1 }} in this session
+                {% else %}
+                    No scans yet this session
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="col-md-4 text-md-end d-flex gap-2 justify-content-md-end">
+            {% if history %}
+            <button class="btn btn-ghost-brand" id="exportBtn">
+                <i class="bi bi-download me-2"></i>Export CSV
+            </button>
+            <button class="btn btn-ghost-brand btn-danger-ghost" id="clearBtn"
+                    data-bs-toggle="modal" data-bs-target="#clearModal">
+                <i class="bi bi-trash3 me-2"></i>Clear All
+            </button>
+            {% endif %}
+            <a href="{{ url_for('index') }}" class="btn btn-primary-brand">
+                <i class="bi bi-plus-lg me-2"></i>New Scan
+            </a>
+        </div>
+
+    </div>
+</div>
+
+<!-- ======================================== -->
+<!-- Summary Strip (only if history exists)   -->
+<!-- ======================================== -->
+
+{% if history %}
+
+{% set total = history|length %}
+
+{% set positives = history
+    | selectattr("summary.badge", "equalto", "danger")
+    | list
+    | length %}
+
+{% set negatives = total - positives %}
+
+{% set avg_conf = (
+    history
+    | selectattr("summary.badge", "equalto", "danger")
+    | map(attribute="summary.confidence")
+    | list
+    | sum / positives
+) if positives > 0 else 0 %}
+
+<div class="row g-4 mb-5">
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card text-center">
+            <div class="stat-icon"><i class="bi bi-collection"></i></div>
+            <div class="stat-value">{{ total }}</div>
+            <div class="stat-label">Total Scans</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-alert text-center">
+            <div class="stat-icon"><i class="bi bi-exclamation-octagon"></i></div>
+            <div class="stat-value">{{ positives }}</div>
+            <div class="stat-label">Fractures Found</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card stat-card-safe text-center">
+            <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+            <div class="stat-value">{{ negatives }}</div>
+            <div class="stat-label">Clear Scans</div>
+        </div>
+    </div>
+
+    <div class="col-6 col-lg-3">
+        <div class="stat-card text-center">
+            <div class="stat-icon"><i class="bi bi-bullseye"></i></div>
+            <div class="stat-value">{{ "%.1f" % avg_conf }}%</div>
+            <div class="stat-label">Avg. Confidence</div>
+        </div>
+    </div>
+
+</div>
+
+<!-- ======================================== -->
+<!-- Filter / Search Bar                      -->
+<!-- ======================================== -->
+
+<div class="filter-bar mb-4">
+
+    <div class="filter-search">
+        <i class="bi bi-search"></i>
+        <input
+            type="text"
+            id="searchInput"
+            placeholder="Search by filename or fracture type…"
+            autocomplete="off"
+        >
+    </div>
+
+    <div class="filter-chips">
+        <button class="filter-chip active" data-filter="all">All</button>
+        <button class="filter-chip" data-filter="positive">
+            <i class="bi bi-exclamation-octagon-fill me-1"></i>Fracture Detected
+        </button>
+        <button class="filter-chip" data-filter="negative">
+            <i class="bi bi-check-circle-fill me-1"></i>Clear
+        </button>
+    </div>
+
+</div>
+
+<!-- ======================================== -->
+<!-- History Table                            -->
+<!-- ======================================== -->
+
+<div class="content-panel mb-5">
+
+    <div class="panel-header-label">
+        <i class="bi bi-table"></i>Scan Records
+        <span class="ms-auto record-count" id="recordCount">
+            Showing {{ history | length }} records
+        </span>
+    </div>
+
+    <div class="table-responsive">
+    <table class="table history-table mb-0" id="historyTable">
+
+        <thead>
+            <tr>
+                <th class="col-thumb"></th>
+                <th class="sortable" data-col="filename">
+                    Filename <i class="bi bi-chevron-expand sort-icon"></i>
+                </th>
+                <th class="sortable" data-col="time">
+                    Time <i class="bi bi-chevron-expand sort-icon"></i>
+                </th>
+                <th>Status</th>
+                <th class="sortable" data-col="confidence">
+                    Confidence <i class="bi bi-chevron-expand sort-icon"></i>
+                </th>
+                <th>Fracture Type</th>
+                <th class="sortable" data-col="detections">
+                    Detections <i class="bi bi-chevron-expand sort-icon"></i>
+                </th>
+                <th class="sortable" data-col="inference">
+                    Inference <i class="bi bi-chevron-expand sort-icon"></i>
+                </th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+
+        <tbody id="historyBody">
+        {% for item in history %}
+        <tr
+            class="history-row"
+            data-status="{{ 'positive' if item.summary.badge == 'danger' else 'negative' }}"
+            data-filename="{{ item.filename|lower }}"
+            data-type="{{ item.summary.primary_diagnosis|lower }}"
+            data-confidence="{{ item.summary.confidence }}"
+            data-time="{{ item.timestamp }}"
+            data-detections="{{ item.summary.detections }}"
+            data-inference="{{ item.model.inference_time }}"
+        >
+
+            <!-- Thumbnail -->
+            <td class="col-thumb">
+                <div class="thumb-wrap">
+                    <img
+                        src="{{ url_for('static', filename=item.image.original_image) }}"
+                        alt="{{ item.filename }}"
+                        class="history-thumb"
+                        loading="lazy">
+                </div>
+            </td>
+
+            <!-- Filename -->
+            <td>
+                <span class="filename-text">
+                    {{ item.filename }}
+                </span>
+            </td>
+
+            <!-- Time -->
+            <td>
+                <span class="font-mono text-muted small">
+                    {{ item.timestamp }}
+                </span>
+            </td>
+
+            <!-- Status -->
+            <td>
+                {% if item.summary.badge == "danger" %}
+                <span class="status-chip status-chip-positive">
+                    <i class="bi bi-exclamation-octagon-fill"></i>
+                    Detected
+                </span>
+                {% else %}
+                <span class="status-chip status-chip-negative">
+                    <i class="bi bi-check-circle-fill"></i>
+                    Clear
+                </span>
+                {% endif %}
+            </td>
+
+            <!-- Confidence -->
+            <td>
+                {% if item.summary.badge == "danger" %}
+                <div class="conf-cell">
+                    <span class="font-mono fw-600
+                        {% if item.summary.confidence >= 75 %}
+                            conf-high
+                        {% elif item.summary.confidence >= 50 %}
+                            conf-mid
+                        {% else %}
+                            conf-low
+                        {% endif %}
+                    ">
+                        {{ "%.2f"|format(item.summary.confidence) }}%
+                    </span>
+
+                    <div class="conf-mini-bar">
+                        <div
+                            class="conf-mini-fill
+                            {% if item.summary.confidence >= 75 %}
+                                conf-fill-high
+                            {% elif item.summary.confidence >= 50 %}
+                                conf-fill-mid
+                            {% else %}
+                                conf-fill-low
+                            {% endif %}"
+                            style="width: {{ item.summary.confidence }}%;">
+                        </div>
+                    </div>
+                </div>
+                {% else %}
+                <span class="text-muted">—</span>
+                {% endif %}
+            </td>
+
+            <!-- Fracture Type -->
+            <td>
+                {% if item.summary.badge == "danger" %}
+                    <span class="type-tag">
+                        {{ item.summary.primary_diagnosis }}
+                    </span>
+                {% else %}
+                    <span class="text-muted small">
+                        No fracture
+                    </span>
+                {% endif %}
+            </td>
+
+            <!-- Detections -->
+            <td class="font-mono text-center">
+                {{ item.summary.detections }}
+            </td>
+
+            <!-- Inference -->
+            <td class="font-mono text-muted small">
+                {{ "%.2f"|format(item.model.inference_time) }} ms
+            </td>
+
+            <!-- Actions -->
+            <td>
+                <div class="row-actions">
+
+                    <a href="{{ url_for('result', run_id=item.run_id) }}"
+                    class="action-btn"
+                    title="View report">
+                        <i class="bi bi-eye"></i>
+                    </a>
+
+                    <a href="{{ url_for('static', filename=item.image.prediction_image) }}"
+                    download
+                    class="action-btn"
+                    title="Download">
+                        <i class="bi bi-download"></i>
+                    </a>
+
+                </div>
+            </td>
+
+        </tr>
+        {% endfor %}
+        </tbody>
+
+    </table>
+    </div>
+
+    <!-- Empty-filter state (hidden by default, shown by JS) -->
+    <div id="noResults" class="empty-filter-state d-none">
+        <i class="bi bi-funnel"></i>
+        <p>No records match your search. <button class="link-btn" id="resetFilter">Clear filters</button></p>
+    </div>
+
+</div>
+
+{% else %}
+
+<!-- ======================================== -->
+<!-- Empty State                              -->
+<!-- ======================================== -->
+
+<div class="empty-state">
+    <div class="empty-icon">
+        <i class="bi bi-clock-history"></i>
+    </div>
+    <h3 class="empty-title">No scans yet</h3>
+    <p class="empty-sub">
+        Upload your first X-ray and the detection results will appear here.
+        History is kept for the duration of this browser session.
+    </p>
+    <a href="{{ url_for('index') }}#upload" class="btn btn-primary-brand btn-lg">
+        <i class="bi bi-search me-2"></i>Analyze your first X-ray
+    </a>
+</div>
+
+{% endif %}
+
+</div><!-- /container -->
+
+<!-- ======================================== -->
+<!-- Confirm-Clear Modal                      -->
+<!-- ======================================== -->
+
+<div class="modal fade" id="clearModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content clear-modal">
+            <div class="modal-body text-center p-5">
+                <div class="clear-modal-icon">
+                    <i class="bi bi-trash3-fill"></i>
+                </div>
+                <h4 class="mb-2">Clear all history?</h4>
+                <p class="text-muted mb-4">
+                    This will remove all {{ history | length if history else 0 }}
+                    scan records from this session. This action cannot be undone.
+                </p>
+                <div class="d-flex gap-3 justify-content-center">
+                    <button class="btn btn-ghost-brand" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <a href="{{ url_for('clear_history') }}" class="btn btn-danger fw-600">
+                        <i class="bi bi-trash3 me-2"></i>Clear history
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+
+{% block css %}
+<style>
+
+/* ---- layout ---- */
+.history-container { padding-top: 2.5rem; padding-bottom: 4rem; }
+
+/* ---- header ---- */
+.history-header {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1.75rem 2rem;
+  margin-bottom: 2rem;
+  box-shadow: 0 8px 30px -18px rgba(18,82,134,.25);
+}
+.history-title { font-family: 'Sora', sans-serif; font-weight: 800; font-size: clamp(1.5rem,3vw,2rem); }
+.history-sub   { color: var(--muted); font-size: .9rem; }
+
+/* ---- danger ghost button ---- */
+.btn-danger-ghost { color: #e5484d; border-color: var(--border); }
+.btn-danger-ghost:hover { background: rgba(229,72,77,.08); border-color: #e5484d; color: #c0313a; }
+
+/* ---- stat card variants (re-use from global sheet) ---- */
+.stat-card-alert { background: rgba(229,72,77,.07); border-color: rgba(229,72,77,.18); }
+.stat-card-alert .stat-icon, .stat-card-alert .stat-value { color: #e5484d; }
+.stat-card-safe  { background: rgba(20,184,166,.08); border-color: rgba(20,184,166,.2); }
+.stat-card-safe  .stat-icon, .stat-card-safe .stat-value  { color: var(--teal-dark); }
+
+/* ---- filter bar ---- */
+.filter-bar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.filter-search {
+  position: relative;
+  flex: 1;
+  min-width: 220px;
+}
+.filter-search i {
+  position: absolute;
+  left: 1rem; top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted); pointer-events: none;
+}
+.filter-search input {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: .65rem 1rem .65rem 2.5rem;
+  font-size: .92rem;
+  color: var(--text);
+  transition: border-color .15s, box-shadow .15s;
+}
+.filter-search input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(23,104,172,.12);
+}
+.filter-search input::placeholder { color: var(--muted); }
+
+.filter-chips { display: flex; gap: .5rem; flex-wrap: wrap; }
+
+.filter-chip {
+  display: inline-flex; align-items: center;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: .42rem .9rem;
+  font-size: .82rem; font-weight: 600; color: var(--muted);
+  cursor: pointer;
+  transition: all .15s;
+}
+.filter-chip:hover { border-color: var(--primary); color: var(--primary); }
+.filter-chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+/* ---- record count label ---- */
+.record-count { font-family: 'JetBrains Mono', monospace; font-size: .76rem; color: var(--muted); }
+
+/* ---- history table ---- */
+.history-table thead th {
+  background: var(--bg);
+  color: var(--muted); font-size: .78rem;
+  text-transform: uppercase; letter-spacing: .05em;
+  border-color: var(--border);
+  padding: .8rem 1rem;
+  white-space: nowrap;
+}
+.history-table thead th.sortable { cursor: pointer; user-select: none; }
+.history-table thead th.sortable:hover { color: var(--primary); }
+.history-table thead th.sort-asc .sort-icon::before  { content: "\F282"; }
+.history-table thead th.sort-desc .sort-icon::before { content: "\F286"; }
+
+.history-table tbody td {
+  border-color: var(--border);
+  padding: .85rem 1rem;
+  vertical-align: middle;
+}
+.history-row { transition: background .12s; }
+.history-row:hover { background: var(--primary-soft); }
+.history-row.d-none { display: none !important; }
+
+/* ---- thumbnail ---- */
+.col-thumb { width: 64px; }
+.thumb-wrap {
+  width: 52px; height: 52px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+.history-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ---- filename ---- */
+.filename-text {
+  font-size: .88rem; font-weight: 500;
+  display: block; max-width: 160px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ---- status chips ---- */
+.status-chip {
+  display: inline-flex; align-items: center; gap: .35rem;
+  font-size: .75rem; font-weight: 700;
+  padding: .28rem .7rem; border-radius: 999px;
+  white-space: nowrap;
+}
+.status-chip-positive { background: rgba(229,72,77,.09);  color: #e5484d; }
+.status-chip-negative { background: rgba(20,184,166,.09); color: var(--teal-dark); }
+
+/* ---- confidence cell ---- */
+.conf-cell { display: flex; flex-direction: column; gap: .25rem; min-width: 80px; }
+.conf-high { color: #16a34a; }
+.conf-mid  { color: #d97706; }
+.conf-low  { color: #e5484d; }
+.conf-mini-bar {
+  height: 4px; border-radius: 999px;
+  background: var(--border); overflow: hidden;
+}
+.conf-mini-fill {
+  height: 100%; border-radius: 999px;
+  transition: width 1s cubic-bezier(.22,1,.36,1);
+}
+.conf-fill-high { background: #16a34a; }
+.conf-fill-mid  { background: #f59e0b; }
+.conf-fill-low  { background: #e5484d; }
+
+/* ---- fracture type tag ---- */
+.type-tag {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: .78rem; font-weight: 600;
+  padding: .25rem .65rem; border-radius: 6px;
+  white-space: nowrap;
+}
+
+/* ---- action buttons ---- */
+.row-actions { display: flex; gap: .5rem; }
+.action-btn {
+  width: 34px; height: 34px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  display: grid; place-items: center;
+  font-size: .95rem;
+  transition: all .15s;
+}
+.action-btn:hover { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* ---- empty filter state ---- */
+.empty-filter-state {
+  text-align: center; padding: 3rem 1rem; color: var(--muted);
+}
+.empty-filter-state i { font-size: 2rem; margin-bottom: .75rem; display: block; }
+.link-btn { background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer; padding: 0; }
+.link-btn:hover { text-decoration: underline; }
+
+/* ---- empty page state ---- */
+.empty-state {
+  text-align: center;
+  padding: 5rem 1rem;
+  max-width: 420px;
+  margin: 0 auto;
+}
+.empty-icon {
+  width: 80px; height: 80px; border-radius: 50%;
+  background: var(--primary-soft); color: var(--primary);
+  display: grid; place-items: center;
+  font-size: 2rem; margin: 0 auto 1.25rem;
+}
+.empty-title { font-family: 'Sora', sans-serif; font-weight: 700; margin-bottom: .5rem; }
+.empty-sub   { color: var(--muted); margin-bottom: 1.75rem; }
+
+/* ---- clear modal ---- */
+.clear-modal { border-radius: 20px; border: 1px solid var(--border); }
+.clear-modal-icon {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(229,72,77,.1); color: #e5484d;
+  display: grid; place-items: center;
+  font-size: 1.6rem; margin: 0 auto 1rem;
+}
+
+/* ---- utilities ---- */
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+.fw-600 { font-weight: 600; }
+
+</style>
+{% endblock %}
+
+
+{% block js %}
+<script>
+(function () {
+  "use strict";
+
+  /* -------------------------------------------------- */
+  /* Confidence bar animation on load                    */
+  /* -------------------------------------------------- */
+  document.querySelectorAll(".conf-mini-fill").forEach(function (bar) {
+    var target = bar.style.width;
+    bar.style.width = "0%";
+    requestAnimationFrame(function () {
+      setTimeout(function () { bar.style.width = target; }, 80);
+    });
+  });
+
+  /* -------------------------------------------------- */
+  /* Search + filter                                     */
+  /* -------------------------------------------------- */
+  var searchInput  = document.getElementById("searchInput");
+  var filterChips  = document.querySelectorAll(".filter-chip");
+  var rows         = document.querySelectorAll(".history-row");
+  var noResults    = document.getElementById("noResults");
+  var recordCount  = document.getElementById("recordCount");
+  var resetFilter  = document.getElementById("resetFilter");
+
+  var activeFilter = "all";
+
+  function applyFilters() {
+    var query = searchInput ? searchInput.value.toLowerCase().trim() : "";
+    var visible = 0;
+
+    rows.forEach(function (row) {
+      var matchFilter =
+        activeFilter === "all" ||
+        row.dataset.status === activeFilter;
+
+      var matchSearch =
+        !query ||
+        row.dataset.filename.includes(query) ||
+        row.dataset.type.includes(query);
+
+      var show = matchFilter && matchSearch;
+      row.classList.toggle("d-none", !show);
+      if (show) visible++;
+    });
+
+    if (noResults)  noResults.classList.toggle("d-none", visible > 0);
+    if (recordCount) recordCount.textContent = "Showing " + visible + " record" + (visible !== 1 ? "s" : "");
+  }
+
+  if (searchInput) searchInput.addEventListener("input", applyFilters);
+
+  filterChips.forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      filterChips.forEach(function (c) { c.classList.remove("active"); });
+      chip.classList.add("active");
+      activeFilter = chip.dataset.filter;
+      applyFilters();
+    });
+  });
+
+  if (resetFilter) {
+    resetFilter.addEventListener("click", function () {
+      activeFilter = "all";
+      if (searchInput) searchInput.value = "";
+      filterChips.forEach(function (c) { c.classList.toggle("active", c.dataset.filter === "all"); });
+      applyFilters();
+    });
+  }
+
+  /* -------------------------------------------------- */
+  /* Sortable columns                                    */
+  /* -------------------------------------------------- */
+  var tbody = document.getElementById("historyBody");
+  var sortState = { col: null, dir: 1 };
+
+  document.querySelectorAll("th.sortable").forEach(function (th) {
+    th.addEventListener("click", function () {
+      var col = th.dataset.col;
+      if (sortState.col === col) {
+        sortState.dir *= -1;
+      } else {
+        sortState.col = col;
+        sortState.dir = 1;
+      }
+
+      document.querySelectorAll("th.sortable").forEach(function (h) {
+        h.classList.remove("sort-asc", "sort-desc");
+      });
+      th.classList.add(sortState.dir === 1 ? "sort-asc" : "sort-desc");
+
+      var rowsArr = Array.from(rows);
+      rowsArr.sort(function (a, b) {
+        var av = a.dataset[col] || "";
+        var bv = b.dataset[col] || "";
+        var an = parseFloat(av), bn = parseFloat(bv);
+        if (!isNaN(an) && !isNaN(bn)) return (an - bn) * sortState.dir;
+        return av.localeCompare(bv) * sortState.dir;
+      });
+      rowsArr.forEach(function (r) { tbody.appendChild(r); });
+    });
+  });
+
+  /* -------------------------------------------------- */
+  /* CSV export                                          */
+  /* -------------------------------------------------- */
+  var exportBtn = document.getElementById("exportBtn");
+  if (exportBtn) {
+    exportBtn.addEventListener("click", function () {
+      var headers = ["Filename","Timestamp","Status","Confidence","Fracture Type","Detections","Inference (ms)"];
+      var csvRows = [headers.join(",")];
+
+      rows.forEach(function (row) {
+        var cols = [
+          '"' + row.dataset.filename + '"',
+          '"' + row.dataset.time + '"',
+          row.dataset.status === "positive" ? "Fracture Detected" : "Clear",
+          row.dataset.confidence,
+          '"' + row.dataset.type + '"',
+          row.dataset.detections,
+          row.dataset.inference,
+        ];
+        csvRows.push(cols.join(","));
+      });
+
+      var blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
+      var url  = URL.createObjectURL(blob);
+      var a    = document.createElement("a");
+      a.href     = url;
+      a.download = "fracture_detection_history.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+
+})();
+</script>
+{% endblock %}

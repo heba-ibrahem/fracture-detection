@@ -1,0 +1,27 @@
+{
+    "model": "YOLO11n",
+    "dataset": "Research Fracture Dataset",
+    "classes": 7,
+    "images": 28767,
+
+    "train": 24490,
+    "valid": 2653,
+    "test": 1624,
+
+    "epochs": 100,
+
+    "precision": 73.9,
+    "recall": 48.2,
+    "map50": 53.5,
+    "map5095": 23.3,
+
+    "device": "Tesla T4",
+    "imgsz": 640,
+    "annotation": "Bounding Box",
+    "augmentation": "Mosaic, Mixup, HSV, Flip, Rotate, Scale, Translate, Perspective, Shear",
+    "resolution": "640x640",
+    "batch_size": 16,
+    "optimizer": "AdamW",
+    "gpu": "NVIDIA Tesla T4"
+    
+}
